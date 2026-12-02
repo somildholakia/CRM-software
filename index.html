@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Northline CRM is an interactive sales workspace demo by Dyvona.">
+<meta name="theme-color" content="#f7f8fa"><title>Northline CRM | Dyvona Demo</title>
+<link rel="stylesheet" href="app.css"><script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to workspace</a>
+<div class="shell">
+<aside class="sidebar" aria-label="Workspace navigation">
+  <a class="brand" href="#pipeline"><span class="logo" aria-hidden="true">N</span><span>Northline<span>CRM WORKSPACE</span></span></a>
+  <div class="navlabel">WORKSPACE</div>
+  <nav><a href="#pipeline" data-page="pipeline"><span aria-hidden="true">▥</span> Pipeline</a><a href="#contacts" data-page="contacts"><span aria-hidden="true">◎</span> Contacts</a><a href="#activity" data-page="activity"><span aria-hidden="true">◷</span> Activity</a></nav>
+  <div class="sidefoot"><span class="demo-tag">Interactive demo</span><p>Fictional records. Changes stay in this browser.</p><button id="reset" type="button" class="text-button">Reset demo data</button><a class="by" href="https://dyvona.in/">Built by <strong>Dyvona</strong></a></div>
+</aside>
+<div class="workspace">
+<header class="top"><span class="breadcrumbs"><span>Workspace</span><span aria-hidden="true">/</span><strong id="crumb">Pipeline</strong></span><span class="top-meta"><span class="seeded">DEMO WORKSPACE</span><span class="avatar" title="Demo operator">NL</span></span></header>
+<main id="main" tabindex="-1">
+<section id="dashboard">
+<div class="intro"><div><p class="eyebrow">SALES OPERATIONS</p><h1 id="page-title">Pipeline</h1><p id="subtitle">A clear view of every relationship, from first touch to signed deal.</p></div><button class="primary" id="add" type="button"><span aria-hidden="true">＋</span> New deal</button></div>
+<div id="metrics" class="metrics" aria-label="Pipeline summary"></div>
+<div class="controls" id="controls"><label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search deals or contacts" aria-label="Search deals or contacts"></label><label class="select-label">Stage<select id="stage" aria-label="Filter by stage"><option value="">All stages</option></select></label><span class="results" id="results" aria-live="polite"></span></div>
+<div id="view"></div>
+</section>
+</main>
+</div>
+</div>
+<dialog id="editor" aria-labelledby="edit-title"><form id="deal-form"><div class="modal-head"><div><p class="eyebrow">PIPELINE RECORD</p><h2 id="edit-title">New deal</h2></div><button type="button" class="text-button" data-close="editor" aria-label="Close deal form">✕</button></div><div class="fields"><label>Deal name<input name="name" maxlength="70" required placeholder="Website refresh"></label><label>Company<input name="company" maxlength="55" required placeholder="Acme Studio"></label><label>Contact<input name="contact" maxlength="60" required placeholder="Alex Morgan"></label><label>Value (USD)<input name="value" type="number" min="0" max="999999999" step="1" required></label><label>Stage<select name="stage" id="edit-stage"></select></label><label>Expected close date<input name="close" type="date"></label></div><p class="form-note">Use fictional details only. This demo does not send or sync data.</p><div class="modal-actions"><button type="button" class="danger" id="remove" hidden>Delete deal</button><button type="button" class="neutral" data-close="editor">Cancel</button><button type="submit" class="primary">Save deal</button></div></form></dialog>
+<dialog id="confirm" aria-labelledby="confirm-title"><form method="dialog" id="confirm-form"><div class="modal-head"><h2 id="confirm-title">Confirm</h2></div><p id="confirm-detail"></p><div class="modal-actions"><button class="neutral" value="cancel">Cancel</button><button class="primary" value="confirm" id="confirm-action">Confirm</button></div></form></dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
