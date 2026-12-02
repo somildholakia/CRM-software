@@ -1,4 +1,4 @@
-# Northline CRM
+# Relay CRM
 
 A self-contained, interactive sales workspace demo for Dyvona. Includes a four-stage pipeline, search and stage filter, aggregate metrics, deal creation/editing/deletion, an activity timeline, and contacts derived from deals.
 

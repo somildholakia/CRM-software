@@ -2,7 +2,7 @@ import {stages,seed,metrics,matching,stageLabel,sum,validDeal,delaySafeMoney} fr
 
 const $ = id => document.getElementById(id);
 const form = $('deal-form'), editor = $('editor'), confirm = $('confirm');
-const storageKey='dyvona.northline.crm.v1';
+const storageKey='dyvona.relay.crm.v1';
 const money = value => delaySafeMoney.format(value);
 const dates = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const activityDates = new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short'});
