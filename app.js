@@ -181,7 +181,7 @@ function renderPipeline(){
   }
   $('view').innerHTML='<div class="board" aria-label="Deal stages">'+rankedLanes.filter(s=>!mobileBoard||s.id===pickedLane).map(s=>{
     const cards=byStage[s.id];
-    return `<section class="column" data-stage="${s.id}" aria-label="${s.label}"><header class="lane-head"><h2><span aria-hidden="true"></span>${s.label}</h2><span class="count" aria-label="${cards.length} deals">${cards.length}</span><p>${money(sum(cards))}</p></header><button type="button" class="lane-add quiet" data-lane-add="${s.id}" aria-label="New deal in ${s.label}">＋ Add to ${s.label}</button>${cards.map(card).join('')||'<p class="empty">No matching deals in this stage.</p>'}</section>`;
+    return `<section class="column" data-stage="${s.id}" aria-label="${s.label}"><header class="lane-head"><h2><span aria-hidden="true"></span>${s.label}</h2><span class="count" aria-label="${cards.length} deals">${cards.length}</span><p>${money(sum(cards))}</p></header><button type="button" class="lane-add quiet" data-lane-add="${s.id}" aria-label="New deal in ${s.label}">＋ Add deal</button>${cards.map(card).join('')||'<p class="empty">No matching deals in this stage.</p>'}</section>`;
   }).join('')+'</div>';
 }
 function renderContacts(query){

@@ -18,3 +18,9 @@ The preceding release already had example accounts, a four-stage pipeline and mo
 | 12 | Notes near the bottom of short dialogs could sit behind action buttons | Reserve scroll padding, keep controls sticky and contain scrolling in the dialog | At both phone sizes, scroll to and edit notes, confirm cancel remains in viewport |
 
 Run `node --test test.mjs workspace.test.mjs`, then start the static content server and use `node refinement-check.cjs`; the independent `phone-check.cjs` and `browser-check.cjs` refresh the prior touch and workflow regressions.
+
+## Plum workspace design pass
+
+The stronger hierarchy is deliberately product-oriented: condensed Manrope headings, a single segmented metrics strip, four low-contrast lane surfaces, white deal cards, and a plum/ink navigation rail. The board remains above the fold instead of adding a hero. Inline line icons replace symbol glyphs in navigation. The local 24 KB variable Latin font is covered by the included OFL; the CSS keeps a system fallback and uses no font service. 
+
+The mobile layout combines its utility controls with the brand row, retains a one-lane touch/keyboard board, and uses 44px minimum targets for key actions. Native dialogs, focus rings, text labels, stage labels and reduced-motion handling remain. No animations or design runtime were added.
