@@ -49,3 +49,21 @@ dialog[open]{width:min(100% - 32px,560px);padding:22px 24px;border:1px solid var
 @media(max-width:610px){.shell{display:block}.sidebar{padding:12px 15px;gap:.48rem}.brand{padding:0;gap:.5rem}.logo{width:30px;height:30px;border-radius:8px;font-size:1rem}.brand span span,.navlabel,.by,.sidefoot p{display:none}nav{display:flex;gap:.21rem;flex-wrap:wrap}nav a{font-size:.82rem;padding:.44rem .5rem}nav a span{font-size:.85rem}.sidefoot{display:flex;align-items:center;justify-content:space-between;border:0;padding:0;margin:0;gap:.35rem}.top{height:49px}.top,main{padding-left:14px;padding-right:14px}main{padding-top:20px}.intro{align-items:start}.intro .primary{padding:.54rem .55rem;font-size:.77rem}.metrics{margin-bottom:15px;gap:8px}.metric{min-height:92px;padding:9px}.metric .label{font-size:.7rem}.metric small{font-size:.65rem}.search{width:100%}.results{margin-left:0}.fields{grid-template-columns:1fr}}
 @media(max-width:359px){.board{grid-template-columns:1fr}.column{min-height:90px}.seeded{display:none}}
 [hidden]{display:none!important}
+
+/* Priority briefing and alternate deal view. */
+.attention{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#eeeafe;border:1px solid #e0d9fb;border-radius:11px;padding:11px 15px;margin-bottom:20px}
+.attention-copy{display:flex;align-items:center;gap:10px;min-width:0}
+.attention-badge{width:28px;height:28px;border-radius:7px;background:#ddd4fa;color:#3f2b9a;display:grid;place-items:center;flex-shrink:0;font-size:.98rem}
+.attention p{margin:0;color:#50436e;font-size:.82rem;line-height:1.4}
+.attention p strong{color:#33275b;margin-right:.28rem}
+.attention .text-button{font-weight:750;color:#392c8d;flex-shrink:0;padding:.44rem}
+.switcher{background:#eeeef4;border:1px solid var(--line);padding:3px;border-radius:8px;display:flex;gap:1px}
+.switcher button{color:#596478;border:0;background:transparent;border-radius:5px;padding:.39rem .6rem;font-size:.79rem;font-weight:700}
+.switcher button[aria-pressed="true"]{background:#fff;color:#3d2fa5;box-shadow:0 1px 3px #1c244420}
+.deal-table th:nth-child(3),.deal-table td:nth-child(3){white-space:nowrap}
+.stage-chip{display:inline-block;background:#f0eff7;color:#443b62;border-radius:20px;padding:.26rem .48rem;font-size:.77rem;font-weight:690}
+.sheet:focus-visible{outline:3px solid #8177f7;outline-offset:3px}
+.deal .deal-name,.deal-table .deal-name{min-height:28px}
+@media(max-width:610px){.attention{align-items:flex-start;padding:9px;gap:4px;margin-bottom:14px}.attention p{font-size:.75rem}.attention .text-button{font-size:.74rem}.attention-badge{width:22px;height:22px}.search input,.select-label select{font-size:1rem}.select-label{min-height:42px}.switcher button{min-height:35px}.board{grid-template-columns:1fr}.column{min-height:0}.deal .deal-name,.deal-table .deal-name{min-height:36px}}
+.column[data-stage=new]{--stage:#6859d8}.column[data-stage=qualified]{--stage:#2586bb}.column[data-stage=proposal]{--stage:#c9831c}.column[data-stage=won]{--stage:#2b976b}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

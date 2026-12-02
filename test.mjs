@@ -26,3 +26,17 @@ test('reset gives a fresh and unchanged copy',()=>{
   assert.equal(seed().deals[0].name,'Brand rollout');
   assert.equal(seed().activity.length,3);
 });
+
+test('sorting is stable for ties, leaves display rows intact and puts unknown dates last',async()=>{
+  const {sortedDeals}=await import('./domain.mjs');
+  const rows=seed().deals;
+  assert.equal(sortedDeals(rows,'value')[0].name,'Commerce rebuild');
+  assert.equal(rows[0].name,'Brand rollout');
+  const undated={...rows[0],close:''};
+  assert.equal(sortedDeals([undated,rows[1]],'close').at(-1),undated);
+});
+test('priority is highest-value proposal and falls back cleanly',async()=>{
+  const {pipelinePriority}=await import('./domain.mjs');
+  assert.equal(pipelinePriority(seed().deals).row.name,'Commerce rebuild');
+  assert.deepEqual(pipelinePriority([{...seed().deals[0],stage:'won'}]),{kind:'none'});
+});

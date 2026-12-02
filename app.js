@@ -1,8 +1,9 @@
-import {stages,seed,metrics,matching,stageLabel,sum,validDeal,delaySafeMoney} from './domain.mjs';
+import {stages,seed,metrics,matching,stageLabel,sum,validDeal,delaySafeMoney,sortedDeals,pipelinePriority} from './domain.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('deal-form'), editor = $('editor'), confirm = $('confirm');
 const storageKey='dyvona.relay.crm.v1';
+const maxDeals=250;
 const money = value => delaySafeMoney.format(value);
 const dates = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const activityDates = new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -10,14 +11,16 @@ const escape = s => String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>'
 const initial = name => name.trim().split(/\s+/).slice(0,2).map(word=>[...word][0]||'').join('').toUpperCase();
 const id = () => globalThis.crypto?.randomUUID?.() ?? 'nl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const integer = new Intl.NumberFormat('en-US');
+let layout = 'board';
+try { if (localStorage.getItem(storageKey+'.layout')==='table') layout='table'; } catch {}
 
 let state = seed(), storageAvailable = true, active = null, confirmation = null, toastTimer;
 try {
   const raw = localStorage.getItem(storageKey);
   if (raw) {
     const saved = JSON.parse(raw);
-    if (Array.isArray(saved.deals)&&saved.deals.every(d=>validDeal(d)&&typeof d.id==='string')
-        &&Array.isArray(saved.activity)&&saved.activity.every(a=>typeof a.id==='string'&&typeof a.summary==='string'&&typeof a.detail==='string'&&Number.isFinite(Date.parse(a.time)))) state = saved;
+    if (Array.isArray(saved.deals)&&saved.deals.length<=maxDeals&&saved.deals.every(d=>d&&validDeal(d)&&typeof d.id==='string')&&new Set(saved.deals.map(d=>d.id)).size===saved.deals.length
+        &&Array.isArray(saved.activity)&&saved.activity.length<=100&&saved.activity.every(a=>a&&typeof a.id==='string'&&typeof a.summary==='string'&&typeof a.detail==='string'&&Number.isFinite(Date.parse(a.time)))) state = saved;
   }
   localStorage.setItem(storageKey,JSON.stringify(state));
 } catch {
@@ -45,29 +48,39 @@ function metric(label,value,description,glyph){
   return `<article class="metric"><span class="label"><span class="glyph" aria-hidden="true">${glyph}</span>${label}</span><strong>${value}</strong><small>${description}</small></article>`;
 }
 function renderPipeline(query){
-  const stage = $('stage').value, rows = matching(state.deals,query,stage), totals=metrics(state.deals);
+  const stage = $('stage').value, rows = sortedDeals(matching(state.deals,query,stage),$('sort').value), totals=metrics(state.deals);
   $('metrics').innerHTML=[
     metric('Open pipeline',money(totals.pipeline),'Across active stages','$'),
     metric('Active deals',integer.format(totals.open),'Excludes closed deals','▥'),
     metric('In proposal',money(totals.proposalValue),totals.proposal+' in proposal','▤'),
     metric('Closed won',money(totals.wonValue),totals.won+' deals won','✓')
   ].join('');
+  const priority=pipelinePriority(state.deals);
+  $('attention').innerHTML=priority.kind==='proposal'
+    ? `<div class="attention-copy"><span class="attention-badge" aria-hidden="true">◈</span><p><strong>Top proposal</strong> ${escape(priority.row.company)} · ${money(priority.row.value)} potential revenue</p></div><button class="text-button" id="priority-open" type="button">Open deal</button>`
+    : '<div class="attention-copy"><span class="attention-badge" aria-hidden="true">◈</span><p><strong>Proposal watch</strong> Move a deal to Proposal to see it here.</p></div>';
+  $('priority-open')?.addEventListener('click',()=>openEditor(priority.row));
   $('results').textContent=rows.length+' '+(rows.length===1?'deal':'deals');
+  document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layout===layout)));
+  if (layout==='table') {
+    $('view').innerHTML=`<div class="sheet deal-table" role="region" aria-label="Deal list" tabindex="0"><table><thead><tr><th scope="col">Deal</th><th scope="col">Company</th><th scope="col">Stage</th><th scope="col">Contact</th><th scope="col">Value</th><th scope="col">Expected close</th></tr></thead><tbody>${rows.map(d=>`<tr><td><button type="button" class="deal-name" data-edit="${escape(d.id)}">${escape(d.name)}</button></td><td>${escape(d.company)}</td><td><span class="stage-chip">${stageLabel(d.stage)}</span></td><td>${escape(d.contact)}</td><td>${money(d.value)}</td><td>${d.close?dates.format(new Date(d.close)):'Not set'}</td></tr>`).join('')||'<tr><td colspan="6">No matching deals.</td></tr>'}</tbody></table></div>`;
+    return;
+  }
   $('view').innerHTML='<div class="board" aria-label="Deal stages">'+stages.filter(s=>!stage||stage===s.id).map(s=>{
     const cards=rows.filter(d=>d.stage===s.id);
-    return `<section class="column" style="--stage:${s.color}" aria-label="${s.label}"><header class="lane-head"><h2><span aria-hidden="true"></span>${s.label}</h2><span class="count" aria-label="${cards.length} deals">${cards.length}</span><p>${money(sum(cards))}</p></header>${cards.map(card).join('')||'<p class="empty">No matching deals in this stage.</p>'}</section>`;
+    return `<section class="column" data-stage="${s.id}" aria-label="${s.label}"><header class="lane-head"><h2><span aria-hidden="true"></span>${s.label}</h2><span class="count" aria-label="${cards.length} deals">${cards.length}</span><p>${money(sum(cards))}</p></header>${cards.map(card).join('')||'<p class="empty">No matching deals in this stage.</p>'}</section>`;
   }).join('')+'</div>';
 }
 function renderContacts(query){
   const groups = new Map();
   for(const deal of matching(state.deals,query,'')){
-    const key = deal.contact.toLowerCase()+'|'+deal.company.toLowerCase();
+    const key = JSON.stringify([deal.contact.toLowerCase(),deal.company.toLowerCase()]);
     if(!groups.has(key)) groups.set(key,{name:deal.contact,company:deal.company,deals:[]});
     groups.get(key).deals.push(deal);
   }
   const rows=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name));
   $('results').textContent=rows.length+' '+(rows.length===1?'contact':'contacts');
-  $('view').innerHTML=`<div class="sheet"><table><thead><tr><th scope="col">Contact</th><th scope="col">Company</th><th scope="col">Deals</th><th scope="col">Total value</th></tr></thead><tbody>${rows.map(row=>`<tr><td><div class="contact"><span class="initial" aria-hidden="true">${escape(initial(row.name))}</span>${escape(row.name)}</div></td><td>${escape(row.company)}</td><td>${row.deals.length}</td><td>${money(sum(row.deals))}</td></tr>`).join('')||'<tr><td colspan="4">No matching contacts.</td></tr>'}</tbody></table></div>`;
+  $('view').innerHTML=`<div class="sheet" role="region" aria-label="Contacts table" tabindex="0"><table><thead><tr><th scope="col">Contact</th><th scope="col">Company</th><th scope="col">Deals</th><th scope="col">Total value</th></tr></thead><tbody>${rows.map(row=>`<tr><td><div class="contact"><span class="initial" aria-hidden="true">${escape(initial(row.name))}</span>${escape(row.name)}</div></td><td>${escape(row.company)}</td><td>${row.deals.length}</td><td>${money(sum(row.deals))}</td></tr>`).join('')||'<tr><td colspan="4">No matching contacts.</td></tr>'}</tbody></table></div>`;
 }
 function renderActivity(){
   $('view').innerHTML=`<div class="sheet"><ul class="activity">${state.activity.map(a=>`<li><span class="initial" aria-hidden="true">◷</span><div><p>${escape(a.summary)}</p><time datetime="${escape(a.time)}">${escape(activityDates.format(new Date(a.time)))}</time><span> · </span><small>${escape(a.detail)}</small></div></li>`).join('')||'<li>No activity yet.</li>'}</ul></div>`;
@@ -87,6 +100,7 @@ function render(){
   });
   $('add').hidden=page!=='pipeline';
   $('metrics').hidden=page!=='pipeline';
+  for (const elementId of ['attention','sort-wrap','switcher']) $(elementId).hidden=page!=='pipeline';
   $('controls').hidden=page==='activity';
   $('stage').parentElement.hidden=page!=='pipeline';
   $('query').placeholder=page==='contacts'?'Search contacts or companies':'Search deals or contacts';
@@ -96,8 +110,10 @@ function render(){
   else renderActivity();
 }
 function openEditor(deal){
+  if(!deal&&state.deals.length>=maxDeals){ notify('Demo limit reached. Delete a deal or reset the demo to continue.'); return; }
   active=deal?.id ?? null;
   form.reset();
+  for(const field of form.querySelectorAll('input')) field.setCustomValidity('');
   $('edit-title').textContent=deal?'Edit deal':'New deal';
   $('remove').hidden=!deal;
   if(deal) for(const field of ['name','company','contact','value','stage','close']) form.elements.namedItem(field).value=deal[field];
@@ -133,6 +149,8 @@ form.addEventListener('submit',event=>{
   editor.close();
   const visible = matching(state.deals,$('query').value,$('stage').value).some(d=>d.id===deal.id);
   persist((old?'Deal updated.':'Deal created.')+(visible?'':' It’s hidden by the current filters.'));
+  const moved = [...$('view').querySelectorAll('[data-edit]')].find(button=>button.dataset.edit===deal.id);
+  (moved||$('query')).focus({preventScroll:true});
 });
 form.addEventListener('input',event=>event.target.setCustomValidity?.(''));
 $('add').addEventListener('click',()=>openEditor());
@@ -144,10 +162,13 @@ $('remove').addEventListener('click',()=>{
     log('Deleted '+deal.name,deal.company);
     editor.close();
     persist('Deal deleted.');
+    $('query').focus({preventScroll:true});
   });
 });
 $('reset').addEventListener('click',()=>ask('Reset demo data?','All local edits will be replaced by the original sample data.','Reset demo',()=>{
-  state=seed(); $('query').value=''; $('stage').value=''; persist('Demo restored.');
+  state=seed(); $('query').value=''; $('stage').value=''; $('sort').value='board'; layout='board';
+  try { localStorage.removeItem(storageKey+'.layout'); } catch {}
+  persist('Demo restored.');
 }));
 confirm.addEventListener('close',()=>{
   const action=confirmation; confirmation=null;
@@ -161,6 +182,13 @@ $('view').addEventListener('click',event=>{
   }
 });
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
-$('query').addEventListener('input',render); $('stage').addEventListener('change',render);
+$('query').addEventListener('input',render); $('stage').addEventListener('change',render); $('sort').addEventListener('change',render);
+$('switcher').addEventListener('click',event=>{
+  const button=event.target.closest('[data-layout]');
+  if(!button||button.dataset.layout===layout) return;
+  layout=button.dataset.layout;
+  try { localStorage.setItem(storageKey+'.layout',layout); } catch {}
+  render();
+});
 window.addEventListener('hashchange',render);
 render();

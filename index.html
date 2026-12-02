@@ -21,7 +21,8 @@
 <section id="dashboard">
 <div class="intro"><div><p class="eyebrow">SALES OPERATIONS</p><h1 id="page-title">Pipeline</h1><p id="subtitle">A clear view of every relationship, from first touch to signed deal.</p></div><button class="primary" id="add" type="button"><span aria-hidden="true">＋</span> New deal</button></div>
 <div id="metrics" class="metrics" aria-label="Pipeline summary"></div>
-<div class="controls" id="controls"><label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search deals or contacts" aria-label="Search deals or contacts"></label><label class="select-label">Stage<select id="stage" aria-label="Filter by stage"><option value="">All stages</option></select></label><span class="results" id="results" aria-live="polite"></span></div>
+<aside id="attention" class="attention" aria-label="Pipeline priority"></aside>
+<div class="controls" id="controls"><label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search deals or contacts" aria-label="Search deals or contacts"></label><label class="select-label">Stage<select id="stage" aria-label="Filter by stage"><option value="">All stages</option></select></label><label class="select-label" id="sort-wrap">Sort<select id="sort" aria-label="Sort deals"><option value="board">Default order</option><option value="value">Highest value</option><option value="close">Soonest close</option></select></label><div class="switcher" id="switcher" aria-label="Pipeline layout" role="group"><button type="button" data-layout="board" aria-pressed="true">Board</button><button type="button" data-layout="table" aria-pressed="false">List</button></div><span class="results" id="results" aria-live="polite"></span></div>
 <div id="view"></div>
 </section>
 </main>

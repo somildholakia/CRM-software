@@ -37,9 +37,19 @@ export function matching(rows,query,stage){
 }
 export const stageLabel = id => stages.find(s=>s.id===id)?.label ?? 'Unknown stage';
 export function validDeal(d){
-  return [d.name,d.company,d.contact].every(s=>typeof s==='string'&&s.trim().length>0)
+  return !!d && [d.name,d.company,d.contact].every(s=>typeof s==='string'&&s.trim().length>0)
     && d.name.length<=70 && d.company.length<=55 && d.contact.length<=60
     && Number.isSafeInteger(d.value) && d.value>=0 && d.value<=999999999
     && stages.some(s=>s.id===d.stage)
     && typeof d.close==='string' && (!d.close || (/^\d{4}-\d{2}-\d{2}$/.test(d.close)&&Number.isFinite(Date.parse(d.close))&&new Date(d.close).toISOString().slice(0,10)===d.close));
+}
+
+export function sortedDeals(rows,criterion){
+  if(criterion==='value') return [...rows].sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name));
+  if(criterion==='close') return [...rows].sort((a,b)=>(a.close||'9999').localeCompare(b.close||'9999')||a.name.localeCompare(b.name));
+  return rows;
+}
+export function pipelinePriority(rows){
+  const proposals=rows.filter(r=>r.stage==='proposal');
+  return proposals.length ? {kind:'proposal',row:sortedDeals(proposals,'value')[0]} : {kind:'none'};
 }
