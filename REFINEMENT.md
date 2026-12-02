@@ -24,3 +24,7 @@ Run `node --test test.mjs workspace.test.mjs`, then start the static content ser
 The stronger hierarchy is deliberately product-oriented: condensed Manrope headings, a single segmented metrics strip, four low-contrast lane surfaces, white deal cards, and a plum/ink navigation rail. The board remains above the fold instead of adding a hero. Inline line icons replace symbol glyphs in navigation. The local 24 KB variable Latin font is covered by the included OFL; the CSS keeps a system fallback and uses no font service. 
 
 The mobile layout combines its utility controls with the brand row, retains a one-lane touch/keyboard board, and uses 44px minimum targets for key actions. Native dialogs, focus rings, text labels, stage labels and reduced-motion handling remain. No animations or design runtime were added.
+
+## Mobile workspace actions
+
+Moved the already tappable but tightly packed phone controls behind a readable **Workspace** disclosure. The 44px targets remain and labels are now at least 13.5px. Backup appears first; reset is visually separated and explains that it replaces local edits. The same desktop controls and existing confirmation/data handlers are reused, with no new storage or submission behavior. Verified 1440px desktop and true 320px/390px touch: backup contains exact saved input; cancelling reset leaves it intact; only confirmed reset restores samples. Also verified Escape/focus, correct menu persistence during the browser download click, and the deployed plum design and pipeline regressions.

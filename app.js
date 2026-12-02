@@ -555,6 +555,27 @@ $('export-csv').addEventListener('click',()=>{
   downloadText('relay-pipeline-'+localDay()+'.csv',pipelineCsv(rows),'text/csv;charset=utf-8');
   notify('Exported '+rows.length+' '+(rows.length===1?'deal':'deals')+'.');
 });
+const workspaceTools=$('workspace-tools'), workspaceSummary=workspaceTools.querySelector('summary');
+const narrowWorkspace=matchMedia('(max-width:610px)');
+function placeWorkspaceActions(){
+  if(narrowWorkspace.matches){
+    $('workspace-backup-slot').append($('data-tools'));
+    $('workspace-reset-slot').append($('reset'));
+  }else{
+    workspaceTools.open=false;
+    $('workspace-actions').append($('data-tools'),$('reset'));
+  }
+}
+placeWorkspaceActions();
+narrowWorkspace.addEventListener('change',placeWorkspaceActions);
+document.addEventListener('click',event=>{
+  if(event.isTrusted&&workspaceTools.open&&!workspaceTools.contains(event.target)&&!event.target.closest?.('dialog'))workspaceTools.open=false;
+});
+workspaceTools.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&workspaceTools.open&&!hasModal()){
+    event.preventDefault();workspaceTools.open=false;workspaceSummary.focus();
+  }
+});
 $('data-tools').addEventListener('click',()=>{ $('backup-file').value=''; $('backup-status').textContent=''; $('backup-dialog').showModal(); });
 $('export').addEventListener('click',()=>{
   downloadText('relay-crm-'+localDay()+'.json',serializeWorkspace(state),'application/json');

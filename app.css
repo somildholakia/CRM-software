@@ -260,3 +260,23 @@ dialog::backdrop{background:#24192f91}
   .top-meta .seeded{display:inline-flex;align-items:center;min-height:44px;background:transparent;padding:0 .25rem}
   #dashboard:has(#mobile-stages:not([hidden])) #subtitle{display:none}
 }
+
+/* Put mobile account tools behind one readable label, with reset separated. */
+.workspace-tools{display:none}
+@media(max-width:610px){
+  #workspace-actions{display:none}
+  .sidebar .sidefoot{align-items:center}
+  .workspace-tools{display:block;position:relative}
+  .workspace-tools summary{display:flex;align-items:center;justify-content:center;gap:.34rem;min-height:44px;padding:.42rem .62rem;color:#f5eaf7;border:1px solid #7a6086;border-radius:9px;font-size:.86rem;font-weight:800;white-space:nowrap;cursor:pointer;list-style:none}
+  .workspace-tools summary::-webkit-details-marker{display:none}
+  .workspace-tools[open] summary{background:#4d365d}
+  .workspace-tools[open] summary span{transform:rotate(180deg)}
+  .workspace-tools summary:focus-visible{outline:2px solid #e8cdf6;outline-offset:2px}
+  .workspace-panel{position:absolute;z-index:20;top:calc(100% + 5px);right:0;width:min(252px,calc(100vw - 30px));padding:.58rem;background:#fcf9fd;border:1px solid #e1d3e6;border-radius:12px;box-shadow:0 11px 25px #33203c30;color:#33223b;text-align:left}
+  .sidebar .workspace-panel .text-button{width:100%;display:flex;align-items:center;min-height:44px;text-align:left;padding:.42rem .55rem;font-size:.88rem;font-weight:850;color:#392547;border:1px solid #e4d7e9;border-radius:8px;background:#f7effa}
+  .sidebar .workspace-panel .text-button:hover{background:#efe1f4}
+  .workspace-reset-section{margin-top:.57rem;padding-top:.54rem;border-top:1px solid #e5d5e9}
+  .sidebar .workspace-reset-section p{display:block;color:#5f4d66;margin:0 .32rem .33rem;font-size:.76rem;line-height:1.4}
+  .sidebar .workspace-reset-section .text-button{color:#8b3153;border-color:#efd7df;background:#fff5f7}
+  .sidebar .workspace-reset-section .text-button:hover{background:#f7e2e8}
+}
