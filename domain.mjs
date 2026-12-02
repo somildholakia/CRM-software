@@ -1,3 +1,5 @@
+import { extraDeals, extraActivity } from './sample-content.mjs';
+
 export const stages = [
   { id: 'new', label: 'New leads', color: '#6859d8' },
   { id: 'qualified', label: 'Qualified', color: '#2586bb' },
@@ -14,15 +16,17 @@ const deals = [
   ['d06','Commerce rebuild','Fieldwork Goods','Nora Mills',22400,'proposal','2027-02-14'],
   ['d07','Customer onboarding','Thistle Labs','Ari Patel',15600,'proposal','2027-02-19'],
   ['d08','Research hub','Copper & Row','Sana Ellis',12800,'won','2026-11-28'],
-  ['d09','Service booking','Alder Union','Theo Flores',9600,'won','2026-11-30']
+  ['d09','Service booking','Alder Union','Theo Flores',9600,'won','2026-11-30'],
+  ...extraDeals
 ].map(([id,name,company,contact,value,stage,close])=>({id,name,company,contact,value,stage,close}));
 
 export function seed(){
   return { deals: deals.map(deal => ({...deal})), activity: [
     {id:'a1', summary:'Closed Service booking', detail:'Alder Union • $9,600', time:'2026-11-30T10:00:00Z'},
     {id:'a2', summary:'Moved Commerce rebuild to Proposal', detail:'Fieldwork Goods', time:'2026-11-29T12:00:00Z'},
-    {id:'a3', summary:'Added Brand rollout', detail:'Harbor & Finch', time:'2026-11-27T11:00:00Z'}
-  ]};
+    {id:'a3', summary:'Added Brand rollout', detail:'Harbor & Finch', time:'2026-11-27T11:00:00Z'},
+    ...extraActivity.map(([id,summary,detail,time])=>({id, summary, detail, time, type:'deal'})),
+  ].sort((a,b)=>b.time.localeCompare(a.time))};
 }
 export const delaySafeMoney = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 export const sum = rows => rows.reduce((total,d)=>total+d.value,0);

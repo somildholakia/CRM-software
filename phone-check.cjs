@@ -34,7 +34,7 @@ const photo = process.env.TEST_MOBILE_SCREENSHOT;
       await button('More filters').tap();
       assert.equal(await button('Hide filters').getAttribute('aria-expanded'),'true');
       await p.getByLabel('Filter by priority').selectOption('High');
-      assert.equal(await lane('proposal').locator('strong').innerText(),'1');
+      assert.equal(await lane('proposal').locator('strong').innerText(),'2');
       await p.getByLabel('Filter by priority').selectOption('');
       await button('Hide filters').tap();
       assert.equal(await button('More filters').getAttribute('aria-expanded'),'false');
@@ -76,7 +76,7 @@ const photo = process.env.TEST_MOBILE_SCREENSHOT;
     const chunks=[];for await(const chunk of await csv.createReadStream())chunks.push(chunk);
     const text=Buffer.concat(chunks).toString('utf8');
     assert.ok(text.includes('Commerce rebuild'));assert.ok(!text.includes('Brand rollout'));
-    assert.equal(text.trim().split('\n').length,3);
+    assert.equal(text.trim().split('\n').length,6);
     console.log('1440px desktop: full board and filtered CSV download confirmed.');
   }finally{await b.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

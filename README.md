@@ -47,3 +47,9 @@ Optional Playwright browser suite (with Playwright installed in your environment
 - Add a deal in its lane to preset the stage. Duplicate a deal to reuse its account and contact without copying the old date, notes or completion status.
 - Export the currently filtered results as a spreadsheet-safe CSV. Deal notes are deliberately excluded; the JSON backup retains the full fictional workspace.
 - `node phone-check.cjs` exercises touch lane switching, filtering, create/duplicate/delete dialogs, bulk moves, and the desktop CSV. Set `TEST_MOBILE_SCREENSHOT` to capture the 390×844 phone view.
+
+### Example accounts
+
+Fresh workspaces contain 20 opportunities, 12 tasks, 10 recent activity entries and two starter views. Follow Orchid Supply from trade quote to operations portal to a two-warehouse pilot, or compare Fieldwork Goods’ checkout rebuild and subscription plan with its completed fulfillment report. Open any seeded deal for scope, decisions, and the next question. The examples are deliberately fictional.
+
+Existing local workspaces are never overwritten by an update. To see the expanded examples in a browser that previously opened Relay, use **Reset demo data** after downloading a backup if you want to preserve edits.

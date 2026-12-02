@@ -1,3 +1,4 @@
+import { sampleNotes, extraTasks, sampleViews, sampleAssignment } from './sample-content.mjs';
 import { stages, validDeal, sum } from './domain.mjs';
 
 export const owners = ['Alex Morgan', 'Jordan Lee', 'Sam Rivera'];
@@ -18,14 +19,18 @@ export function dateAfter(days,origin=new Date()) {
 export const validDate = value => typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
 export function seedWorkspace(seed, now=new Date()) {
   return {
-    deals:seed.deals.map((d,i)=>({...d, owner:owners[i%owners.length], priority:i%3===0?'High':'Standard', notes:''})),
+    deals:seed.deals.map((d,i)=>{
+      const [owner,priority]=sampleAssignment[d.id]??[i%owners.length,i%3===0?'High':'Standard'];
+      return {...d, owner:owners[owner], priority, notes:sampleNotes[d.id]??''};
+    }),
     activity:seed.activity,
     tasks:[
       {id:'t1',dealId:'d06',name:'Follow up on commerce proposal',due:dateAfter(0,now),done:false},
       {id:'t2',dealId:'d04',name:'Confirm portal requirements',due:dateAfter(2,now),done:false},
       {id:'t3',dealId:'d08',name:'Send handoff checklist',due:dateAfter(-1,now),done:true},
+      ...extraTasks.filter(([,dealId])=>seed.deals.some(d=>d.id===dealId)).map(([id,dealId,name,offset,done])=>({id,dealId,name,due:dateAfter(offset,now),done})),
     ],
-    views:[]
+    views:sampleViews.map(v=>({...v}))
   };
 }
 export function validExtendedDeal(d) {

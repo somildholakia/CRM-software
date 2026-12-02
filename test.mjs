@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {seed,metrics,matching,validDeal,stageLabel} from './domain.mjs';
 
 test('seed metrics distinguish open from won and reconcile with stage totals',()=>{
-  assert.deepEqual(metrics(seed().deals),{open:7,won:2,pipeline:87700,wonValue:22400,proposal:2,proposalValue:38000});
+  assert.deepEqual(metrics(seed().deals),{open:15,won:5,pipeline:163900,wonValue:42500,proposal:5,proposalValue:77200});
 });
 test('search is trimmed, case-insensitive, and composable with stage filters',()=>{
   const rows=seed().deals;
   assert.equal(matching(rows,'  NORA ','proposal')[0].name,'Commerce rebuild');
   assert.equal(matching(rows,'Nora','new').length,0);
   assert.equal(matching(rows,'thistle','')[0].contact,'Ari Patel');
+  assert.deepEqual(matching(rows,'Orchid Supply','').map(d=>d.id),['d04','d10','d15']);
 });
 test('deal validation rejects blank fields, invalid stages, impossible dates and invalid amounts',()=>{
   const deal=seed().deals[0];
@@ -24,7 +25,7 @@ test('reset gives a fresh and unchanged copy',()=>{
   data.deals[0].name='Changed';
   data.activity.pop();
   assert.equal(seed().deals[0].name,'Brand rollout');
-  assert.equal(seed().activity.length,3);
+  assert.equal(seed().activity.length,10);
 });
 
 test('sorting is stable for ties, leaves display rows intact and puts unknown dates last',async()=>{
