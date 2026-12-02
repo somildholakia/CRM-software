@@ -98,3 +98,21 @@ export function applyBulkMove(rows, ids, stage) {
   });
   return {rows:moved,changed};
 }
+
+// Use spreadsheet-compatible quoting; prevent formula execution in imported text.
+function csvCell(input) {
+  if (typeof input==='number') return String(input);
+  const value=String(input??'').replaceAll('\r\n','\n');
+  const safe=/^[\t\r\n]|^\s*[=+\-@]/u.test(value) ? "'"+value : value;
+  return '"'+safe.replaceAll('"','""')+'"';
+}
+export function pipelineCsv(rows) {
+  const columns=['Deal', 'Company', 'Contact', 'Stage', 'Owner', 'Priority', 'Value (USD)', 'Expected close'];
+  return [columns,...rows.map(d=>[d.name,d.company,d.contact,stages.find(s=>s.id===d.stage)?.label,d.owner||'Unassigned',d.priority,d.value,d.close])]
+    .map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+export function dealDraft(deal, stage) {
+  if (deal) return {name:(deal.name.slice(0,63).trimEnd()+' (copy)'),company:deal.company,contact:deal.contact,
+    value:deal.value,stage:deal.stage==='won'?'new':deal.stage,close:'',owner:deal.owner,priority:deal.priority,notes:''};
+  return stages.some(s=>s.id===stage) ? {stage} : {};
+}

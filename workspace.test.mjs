@@ -46,3 +46,22 @@ test('backup round-trip preserves every record and rejects malformed or dangling
   assert.throws(()=>parseWorkspace(serializeWorkspace({...state,deals:[state.deals[0],state.deals[0]],tasks:[]})),/not a valid/);
   assert.throws(()=>parseWorkspace('x'.repeat(512001)),/smaller than/);
 });
+
+test('CSV escapes quotes and spreadsheet formula prefixes without exporting deal notes',async()=>{
+  const {pipelineCsv}=await import('./workspace.mjs');
+  const deal={...fixture().deals[0],name:' =SUM(A1)',company:'Quoted "co", Inc.',contact:'@Example',notes:'This is private'};
+  const result=pipelineCsv([deal]);
+  assert.ok(result.includes(`"' =SUM(A1)"`));
+  assert.ok(result.includes(`"Quoted ""co"", Inc."`));
+  assert.ok(result.includes(`"'@Example"`));
+  assert.ok(!result.includes('This is private'));
+});
+test('lane preset sets only the requested stage and copying won deals clears old status, date, notes and id',async()=>{
+  const {dealDraft}=await import('./workspace.mjs');
+  assert.deepEqual(dealDraft(null,'proposal'),{stage:'proposal'});
+  assert.deepEqual(dealDraft(null,'invalid'),{});
+  const source={...fixture().deals.at(-1),notes:'Old notes'};
+  const draft=dealDraft(source);
+  assert.equal(draft.stage,'new'); assert.equal(draft.close,''); assert.equal(draft.notes,''); assert.equal(draft.id,undefined);
+  assert.match(draft.name, / \(copy\)$/); assert.equal(source.stage,'won');
+});

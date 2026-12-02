@@ -1,6 +1,6 @@
 import {stages,seed,metrics,matching,stageLabel,sum,delaySafeMoney,sortedDeals,pipelinePriority} from './domain.mjs';
 import {owners, limits, localDay, seedWorkspace, readStored, validExtendedDeal, validTask, validView,
-  serializeWorkspace, parseWorkspace, ownershipFilter, taskGroups, aggregateCompanies, pipelineAnalytics, applyBulkMove} from './workspace.mjs';
+  serializeWorkspace, parseWorkspace, ownershipFilter, taskGroups, aggregateCompanies, pipelineAnalytics, applyBulkMove, pipelineCsv, dealDraft} from './workspace.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('deal-form'), editor = $('editor'), confirm = $('confirm');
@@ -8,6 +8,9 @@ const storageKey='dyvona.relay.crm.v1';
 const fresh = () => seedWorkspace(seed());
 const selected = new Set();
 let activeView='', activeTask=null, taskScope='open', companySelection='';
+let pickedLane='new', mobileFilters=false;
+const phone=window.matchMedia('(max-width:610px)');
+const dealFields=['name','company','contact','value','stage','close','owner','priority','notes'];
 const money = value => delaySafeMoney.format(value);
 const dates = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const activityDates = new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -45,7 +48,7 @@ function viewSelect(){
 }
 function resetFilters(){
   for (const key of ['query','stage','owner-filter','priority-filter']) $(key).value='';
-  $('sort').value='board'; layout='board'; activeView=''; selected.clear();
+  $('sort').value='board'; layout='board'; activeView=''; selected.clear(); pickedLane='new'; mobileFilters=false;
   try { localStorage.removeItem(storageKey+'.layout'); } catch {}
 }
 function keepLayout(){
@@ -71,6 +74,21 @@ function metric(label,value,description,glyph){
 }
 function renderPipeline(query){
   const stage = $('stage').value, rows = rowsNow(), totals=metrics(state.deals);
+  const mobileBoard=phone.matches&&layout==='board';
+  const rankedLanes=stages.filter(s=>!stage||stage===s.id);
+  if (stage) pickedLane=stage;
+  else if (!rankedLanes.some(s=>s.id===pickedLane)) pickedLane='new';
+  $('stage-wrap').hidden=mobileBoard;
+  $('mobile-stages').hidden=!mobileBoard;
+  $('mobile-stages').innerHTML=mobileBoard?stages.map(s=>{
+    const count=ownershipFilter(matching(state.deals,q(),s.id),$('owner-filter').value,$('priority-filter').value).length;
+    return `<button type="button" class="lane-chip" data-lane="${s.id}" aria-pressed="${pickedLane===s.id}"><span>${s.label}</span><strong>${count}</strong></button>`;
+  }).join(''):'';
+  $('advanced').dataset.expanded=String(mobileFilters);
+  $('mobile-filters').setAttribute('aria-expanded',String(mobileFilters));
+  const enabledFilters=['owner-filter','priority-filter'].filter(key=>$(key).value).length;
+  $('mobile-filters').textContent=mobileFilters?'Hide filters':enabledFilters?'More filters ('+enabledFilters+')':'More filters';
+  $('export-csv').disabled=rows.length===0;
   const rowIds = new Set(rows.map(d=>d.id));
   for(const id of selected) if(!rowIds.has(id)) selected.delete(id);
   refreshBulk(); viewSelect();
@@ -91,9 +109,9 @@ function renderPipeline(query){
     $('view').innerHTML=`<div class="sheet deal-table" role="region" aria-label="Deal list" tabindex="0"><table><thead><tr><th scope="col"><span class="screen-reader">Select</span></th><th scope="col">Deal</th><th scope="col">Company</th><th scope="col">Stage</th><th scope="col">Owner</th><th scope="col">Priority</th><th scope="col">Value</th><th scope="col">Expected close</th></tr></thead><tbody>${rows.map(d=>`<tr><td><input type="checkbox" aria-label="Select ${escape(d.name)}" data-select="${escape(d.id)}" ${selected.has(d.id)?'checked':''}></td><td><button type="button" class="deal-name" data-edit="${escape(d.id)}">${escape(d.name)}</button></td><td>${escape(d.company)}</td><td><span class="stage-chip">${stageLabel(d.stage)}</span></td><td>${escape(d.owner||'Unassigned')}</td><td>${escape(d.priority)}</td><td>${money(d.value)}</td><td>${d.close?dates.format(new Date(d.close)):'Not set'}</td></tr>`).join('')||'<tr><td colspan="8">No matching deals.</td></tr>'}</tbody></table></div>`;
     return;
   }
-  $('view').innerHTML='<div class="board" aria-label="Deal stages">'+stages.filter(s=>!stage||stage===s.id).map(s=>{
+  $('view').innerHTML='<div class="board" aria-label="Deal stages">'+rankedLanes.filter(s=>!mobileBoard||s.id===pickedLane).map(s=>{
     const cards=rows.filter(d=>d.stage===s.id);
-    return `<section class="column" data-stage="${s.id}" aria-label="${s.label}"><header class="lane-head"><h2><span aria-hidden="true"></span>${s.label}</h2><span class="count" aria-label="${cards.length} deals">${cards.length}</span><p>${money(sum(cards))}</p></header>${cards.map(card).join('')||'<p class="empty">No matching deals in this stage.</p>'}</section>`;
+    return `<section class="column" data-stage="${s.id}" aria-label="${s.label}"><header class="lane-head"><h2><span aria-hidden="true"></span>${s.label}</h2><span class="count" aria-label="${cards.length} deals">${cards.length}</span><p>${money(sum(cards))}</p></header><button type="button" class="lane-add quiet" data-lane-add="${s.id}" aria-label="New deal in ${s.label}">＋ Add to ${s.label}</button>${cards.map(card).join('')||'<p class="empty">No matching deals in this stage.</p>'}</section>`;
   }).join('')+'</div>';
 }
 function renderContacts(query){
@@ -161,8 +179,9 @@ function render(){
   $('metrics').hidden=page!=='pipeline';
   for (const elementId of ['attention','sort-wrap','switcher','advanced']) $(elementId).hidden=page!=='pipeline';
   $('controls').hidden=!['pipeline','contacts','companies'].includes(page);
-  if(page!=='pipeline') $('bulk-tools').hidden=true;
-  $('stage').parentElement.hidden=page!=='pipeline';
+  if(page!=='pipeline') { $('bulk-tools').hidden=true; $('mobile-stages').hidden=true; }
+  $('mobile-filters').hidden=page!=='pipeline';
+  $('stage-wrap').hidden=page!=='pipeline';
   $('query').placeholder=page==='contacts'?'Search contacts or companies':page==='companies'?'Search companies or contacts':'Search deals or contacts';
   $('query').setAttribute('aria-label',$('query').placeholder);
   if(page==='pipeline') renderPipeline($('query').value);
@@ -173,14 +192,15 @@ function render(){
   else renderActivity();
 }
 function refreshNotes(){ $('notes-count').textContent=form.elements.namedItem('notes').value.length+' of 1000 characters'; }
-function openEditor(deal){
+function openEditor(deal,{draft,caption}={}){
   if(!deal&&state.deals.length>=limits.deals){ notify('Demo limit reached. Delete a deal or reset the demo to continue.'); return; }
   active=deal?.id ?? null;
   form.reset();
   for(const field of form.querySelectorAll('input')) field.setCustomValidity('');
-  $('edit-title').textContent=deal?'Edit deal':'New deal';
-  $('remove').hidden=!deal;
-  if(deal) for(const field of ['name','company','contact','value','stage','close','owner','priority','notes']) form.elements.namedItem(field).value=deal[field];
+  $('edit-title').textContent=caption||(deal?'Edit deal':'New deal');
+  $('remove').hidden=$('duplicate').hidden=!deal;
+  const source=deal||draft;
+  if(source) for(const field of dealFields) if(Object.hasOwn(source,field)) form.elements.namedItem(field).value=source[field];
   refreshNotes();
   editor.showModal();
 }
@@ -212,13 +232,21 @@ form.addEventListener('submit',event=>{
   else state.deals.unshift(deal);
   log(old?(old.stage!==deal.stage?'Moved '+deal.name+' to '+stageLabel(deal.stage):'Updated '+deal.name):'Added '+deal.name,deal.company+' • '+money(deal.value));
   editor.close();
+  if(phone.matches&&layout==='board'&&!$('stage').value) pickedLane=deal.stage;
   const visible = lastPage!=='pipeline'||rowsNow().some(d=>d.id===deal.id);
   persist((old?'Deal updated.':'Deal created.')+(visible?'':' It’s hidden by the current filters.'));
   const moved = [...$('view').querySelectorAll('[data-edit]')].find(button=>button.dataset.edit===deal.id);
   (moved||(lastPage==='pipeline'?$('query'):$('page-title'))).focus({preventScroll:true});
 });
 form.addEventListener('input',event=>{ event.target.setCustomValidity?.(''); if(event.target.name==='notes') refreshNotes(); });
-$('add').addEventListener('click',()=>lastPage==='tasks'?openTask():openEditor());
+$('add').addEventListener('click',()=>lastPage==='tasks'?openTask():openEditor(undefined,{draft:dealDraft(null,phone.matches&&layout==='board'?pickedLane:$('stage').value)}));
+$('duplicate').addEventListener('click',()=>{
+  const source=state.deals.find(d=>d.id===active);
+  if(!source)return;
+  if(state.deals.length>=limits.deals){notify('Demo limit reached. Delete a deal before duplicating.');return;}
+  editor.close();
+  openEditor(undefined,{draft:dealDraft(source),caption:'Duplicate deal'});
+});
 $('remove').addEventListener('click',()=>{
   const deal=state.deals.find(d=>d.id===active);
   if(!deal) return;
@@ -245,6 +273,9 @@ $('view').addEventListener('click',event=>{
   if(button) {
     const deal=state.deals.find(d=>d.id===button.dataset.edit);
     if(deal) openEditor(deal);
+  } else if(event.target.closest('[data-lane-add]')){
+    const lane=event.target.closest('[data-lane-add]').dataset.laneAdd;
+    openEditor(undefined,{draft:dealDraft(null,lane)});
   } else if(event.target.closest('[data-company-back]')){
     const chosen=companySelection; companySelection=''; render();
     [...$('view').querySelectorAll('[data-company]')].find(element=>element.dataset.company===chosen)?.focus();
@@ -262,7 +293,13 @@ $('view').addEventListener('click',event=>{
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
 function filtersChanged(){ activeView=''; render(); }
 for(const key of ['stage','sort','owner-filter','priority-filter']) $(key).addEventListener('change',filtersChanged);
-$('query').addEventListener('input',filtersChanged);
+$('query').addEventListener('input',()=>{
+  if(phone.matches&&lastPage==='pipeline'&&layout==='board'&&!$('stage').value&&q().trim()){
+    const rows=rowsNow();
+    if(rows.length&&!rows.some(d=>d.stage===pickedLane)) pickedLane=rows[0].stage;
+  }
+  filtersChanged();
+});
 $('switcher').addEventListener('click',event=>{
   const button=event.target.closest('[data-layout]');
   if(!button||button.dataset.layout===layout) return;
@@ -362,11 +399,32 @@ $('remove-view').addEventListener('click',()=>{
   const item=state.views.find(v=>v.id===activeView); if(!item)return;
   state.views=state.views.filter(v=>v.id!==item.id); activeView=''; persist('Saved view removed.'); $('saved-views').focus();
 });
+$('mobile-filters').addEventListener('click',()=>{
+  mobileFilters=!mobileFilters; render();
+});
+$('mobile-stages').addEventListener('click',event=>{
+  const lane=event.target.closest('[data-lane]')?.dataset.lane;
+  if(!lane)return;
+  pickedLane=lane;
+  if($('stage').value){ $('stage').value=''; activeView=''; }
+  render();
+  $('mobile-stages').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+});
+phone.addEventListener('change',render);
+function downloadText(name,contents,mime){
+  const url=URL.createObjectURL(new Blob([contents],{type:mime}));
+  const a=document.createElement('a'); a.href=url; a.download=name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('export-csv').addEventListener('click',()=>{
+  const rows=rowsNow();
+  if(!rows.length)return;
+  downloadText('relay-pipeline-'+localDay()+'.csv',pipelineCsv(rows),'text/csv;charset=utf-8');
+  notify('Exported '+rows.length+' '+(rows.length===1?'deal':'deals')+'.');
+});
 $('data-tools').addEventListener('click',()=>{ $('backup-file').value=''; $('backup-status').textContent=''; $('backup-dialog').showModal(); });
 $('export').addEventListener('click',()=>{
-  const url=URL.createObjectURL(new Blob([serializeWorkspace(state)],{type:'application/json'}));
-  const a=document.createElement('a'); a.href=url; a.download='relay-crm-'+localDay()+'.json';
-  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+  downloadText('relay-crm-'+localDay()+'.json',serializeWorkspace(state),'application/json');
   $('backup-status').textContent='Your download is ready.';
 });
 $('prepare-import').addEventListener('click',async()=>{

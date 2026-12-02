@@ -40,3 +40,10 @@ Optional Playwright browser suite (with Playwright installed in your environment
 | 8. Backup safety | Schema, size and reference checks before confirmation | Round trip, malformed rejection, cancel and restore |
 | 9. Data integrity | Linked-task deletion and V1 migration | Confirm linked deletion, reload; test saved V1 conversion |
 | 10. Mobile and keyboard | Compact controls, visible focus and skip navigation | 390px viewport, no document overflow or runtime errors |
+
+## Phone-first pipeline refresh
+
+- At 320px and 390px, the board shows one lane at a time. Four count buttons make every lane reachable without a horizontal swipe. Search moves to the first matching lane when necessary, while explicit taps remain under the user's control. Secondary filters open on demand.
+- Add a deal in its lane to preset the stage. Duplicate a deal to reuse its account and contact without copying the old date, notes or completion status.
+- Export the currently filtered results as a spreadsheet-safe CSV. Deal notes are deliberately excluded; the JSON backup retains the full fictional workspace.
+- `node phone-check.cjs` exercises touch lane switching, filtering, create/duplicate/delete dialogs, bulk moves, and the desktop CSV. Set `TEST_MOBILE_SCREENSHOT` to capture the 390×844 phone view.
