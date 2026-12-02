@@ -26,6 +26,7 @@ const photo = process.env.TEST_MOBILE_SCREENSHOT;
       assert.equal(await lane('proposal').getAttribute('aria-pressed'),'true');
       await button('Commerce rebuild').waitFor();
       await p.getByRole('searchbox').fill('Leah');
+      await lane('new').and(group().locator('[aria-pressed=true]')).waitFor();
       assert.equal(await lane('new').getAttribute('aria-pressed'),'true');
       await lane('proposal').tap();
       assert.equal(await lane('proposal').getAttribute('aria-pressed'),'true');

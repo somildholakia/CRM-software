@@ -1,5 +1,5 @@
 import { sampleNotes, extraTasks, sampleViews, sampleAssignment } from './sample-content.mjs';
-import { stages, validDeal, sum } from './domain.mjs';
+import { stages, validDeal, sum, matching, sortedDeals } from './domain.mjs';
 
 export const owners = ['Alex Morgan', 'Jordan Lee', 'Sam Rivera'];
 export const priorities = ['Standard', 'High'];
@@ -120,4 +120,42 @@ export function dealDraft(deal, stage) {
   if (deal) return {name:(deal.name.slice(0,63).trimEnd()+' (copy)'),company:deal.company,contact:deal.contact,
     value:deal.value,stage:deal.stage==='won'?'new':deal.stage,close:'',owner:deal.owner,priority:deal.priority,notes:''};
   return stages.some(s=>s.id===stage) ? {stage} : {};
+}
+
+export function pipelineSlice(rows, filters){
+  const byStage=Object.fromEntries(stages.map(s=>[s.id,[]]));
+  const matched=sortedDeals(ownershipFilter(matching(rows,filters.query,''),filters.owner,filters.priority),filters.sort);
+  for(const row of matched) byStage[row.stage].push(row);
+  return {byStage,shown:filters.stage?byStage[filters.stage]:matched};
+}
+export function findTasks(tasks, deals, query){
+  const text=query.trim().toLocaleLowerCase();
+  if(!text)return tasks;
+  const byId=new Map(deals.map(deal=>[deal.id,deal]));
+  return tasks.filter(task=>{
+    const deal=byId.get(task.dealId);
+    return [task.name,deal?.name,deal?.company,deal?.contact].some(v=>v?.toLocaleLowerCase().includes(text));
+  });
+}
+export function reverseBulkMove(rows, originals, movedTo){
+  let restored=0;
+  const updated=rows.map(row=>{
+    const previous=originals.get(row.id);
+    if(!previous||row.stage!==movedTo) return row;
+    restored++;
+    return {...row,stage:previous};
+  });
+  return {rows:updated,restored};
+}
+export function contactPortfolio(deals){
+  const byContact=new Map();
+  for(const deal of deals){
+    const name=deal.contact.trim();
+    const key=name.toLocaleLowerCase();
+    const item=byContact.get(key)??{name,open:0,closed:0};
+    if(deal.stage==='won')item.closed++;
+    else item.open++;
+    byContact.set(key,item);
+  }
+  return [...byContact.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }

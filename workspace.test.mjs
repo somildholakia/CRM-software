@@ -87,3 +87,34 @@ test('the expanded examples do not overwrite an existing valid local workspace',
   assert.equal(readStored(saved,existing),saved);
   assert.equal(readStored(saved,existing).deals[0].notes,'Retain this edit.');
 });
+
+test('lane slice filters in one grouping pass and keeps selected-stage sorting independent of other counts',async()=>{
+  const {pipelineSlice}=await import('./workspace.mjs');
+  const result=pipelineSlice(fixture().deals,{query:'Orchid',stage:'proposal',owner:'',priority:'',sort:'value'});
+  assert.deepEqual(result.shown.map(d=>d.id),['d15']);
+  assert.deepEqual(result.byStage.new.map(d=>d.id),['d10']);
+  assert.deepEqual(result.byStage.qualified.map(d=>d.id),['d04']);
+});
+test('task search indexes the associated company and contact without changing the task records',async()=>{
+  const {findTasks}=await import('./workspace.mjs');
+  const data=fixture();
+  assert.deepEqual(findTasks(data.tasks,data.deals,' YA rdl Ight '),[]);
+  assert.deepEqual(findTasks(data.tasks,data.deals,'  YaRdLight  ').map(t=>t.id),['t7']);
+  assert.deepEqual(findTasks(data.tasks,data.deals,'Dani Cho').map(t=>t.id),['t10','t12']);
+});
+test('stage undo does not overwrite subsequent stages or resurrect deleted deals',async()=>{
+  const {reverseBulkMove}=await import('./workspace.mjs');
+  const previous=new Map([['d01','new'],['d02','new'],['gone','qualified']]);
+  const data=fixture().deals.map(d=>d.id==='d01'?{...d,stage:'proposal'}:d.id==='d02'?{...d,stage:'won'}:d);
+  const reversed=reverseBulkMove(data,previous,'proposal');
+  assert.equal(reversed.restored,1);
+  assert.equal(reversed.rows.find(d=>d.id==='d01').stage,'new');
+  assert.equal(reversed.rows.find(d=>d.id==='d02').stage,'won');
+  assert.ok(!reversed.rows.some(d=>d.id==='gone'));
+});
+test('account contact rollup counts active and won separately for contacts with consistent names',async()=>{
+  const {contactPortfolio}=await import('./workspace.mjs');
+  assert.deepEqual(contactPortfolio(fixture().deals.filter(d=>d.company==='Fieldwork Goods')),[
+    {name:'Jules Singh',open:1,closed:1},{name:'Nora Mills',open:1,closed:0}
+  ]);
+});
